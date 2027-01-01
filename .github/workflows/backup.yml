@@ -1,0 +1,30 @@
+name: Back up the database
+# Supabase Free makes no backups. How to restore one is in README.md.
+on:
+  schedule:
+    - cron: '23 20 * * 6' # Sunday, 1:53 at night in India
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      BACKUP_PASSWORD: ${{ secrets.BACKUP_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Are all settings there?
+        run: bash scripts/check-settings.sh SUPABASE_DB_URL BACKUP_PASSWORD
+      - name: Dump and encrypt
+        run: bash scripts/backup.sh splitmaar-backup.sql.gz.gpg
+      # In a public repository anyone can download this file. Without the password it is useless to them.
+      - uses: actions/upload-artifact@v7
+        with:
+          path: splitmaar-backup.sql.gz.gpg
+          archive: false
+          if-no-files-found: error
+          retention-days: 90

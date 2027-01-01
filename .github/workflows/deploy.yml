@@ -1,0 +1,53 @@
+name: Deploy the website
+# Every change on main goes online, after the checks.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One after the other, and never stopped in the middle of a database change.
+concurrency: deploy
+
+jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
+
+  deploy:
+    name: Database and website
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+      # Not needed for the first deployment, only for the Android app.
+      VITE_ANDROID_CERT_SHA256: ${{ vars.VITE_ANDROID_CERT_SHA256 }}
+      # The website offers the Android app once it has a key, and only from a public repository: nobody can download from a private one.
+      VITE_GITHUB_REPO: ${{ vars.VITE_ANDROID_CERT_SHA256 && !github.event.repository.private && github.repository || '' }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Are all settings there?
+        run: bash scripts/check-settings.sh VITE_SUPABASE_URL VITE_SUPABASE_PUBLISHABLE_KEY SUPABASE_DB_URL CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Built first, so that a broken build changes nothing. The database comes before the website that needs it.
+      - run: npx vite build
+      - name: Run new migrations
+        run: npx supabase db push --yes --remote="$SUPABASE_DB_URL"
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      - name: Send the website to Cloudflare
+        run: npx wrangler deploy --var "SUPABASE_URL:$VITE_SUPABASE_URL" --var "SUPABASE_PUBLISHABLE_KEY:$VITE_SUPABASE_PUBLISHABLE_KEY"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

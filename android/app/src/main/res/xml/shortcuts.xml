@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A long press on the icon shows these. The app opens the page that the address names. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="add" android:icon="@mipmap/ic_shortcut_add" android:shortcutShortLabel="@string/shortcut_add">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="app.splitmaar.expenses://add"
+            android:targetPackage="app.splitmaar.expenses"
+            android:targetClass="app.splitmaar.expenses.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="groups" android:icon="@mipmap/ic_shortcut_groups" android:shortcutShortLabel="@string/shortcut_groups">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="app.splitmaar.expenses://groups"
+            android:targetPackage="app.splitmaar.expenses"
+            android:targetClass="app.splitmaar.expenses.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="friends" android:icon="@mipmap/ic_shortcut_friends" android:shortcutShortLabel="@string/shortcut_friends">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="app.splitmaar.expenses://friends"
+            android:targetPackage="app.splitmaar.expenses"
+            android:targetClass="app.splitmaar.expenses.MainActivity" />
+    </shortcut>
+</shortcuts>

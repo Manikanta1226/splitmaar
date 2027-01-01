@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The only folders with files that other apps may be given. -->
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The camera app puts a new photo here. -->
+    <external-files-path name="photos" path="Pictures/" />
+    <!-- Pictures that the user shares, see src/platform/share.ts. -->
+    <cache-path name="shared" path="shared/" />
+</paths>

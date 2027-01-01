@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Splitmaar</string>
+    <string name="share_title">Add an expense</string>
+    <string name="shortcut_add">Add expense</string>
+    <string name="shortcut_groups">Groups</string>
+    <string name="shortcut_friends">Friends</string>
+    <string name="file_saved">File saved</string>
+</resources>

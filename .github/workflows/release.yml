@@ -1,0 +1,69 @@
+name: Release the Android app
+# A tag like v1.2.3 makes a signed APK and puts it on the Releases page.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
+
+  android:
+    name: Signed APK
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+      VITE_SITE_URL: ${{ vars.VITE_SITE_URL }}
+      VITE_ANDROID_CERT_SHA256: ${{ vars.VITE_ANDROID_CERT_SHA256 }}
+      VITE_GITHUB_REPO: ${{ !github.event.repository.private && github.repository || '' }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Are all settings there?
+        run: bash scripts/check-settings.sh VITE_SUPABASE_URL VITE_SUPABASE_PUBLISHABLE_KEY VITE_SITE_URL VITE_ANDROID_CERT_SHA256 ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      - name: Read the version from the tag
+        run: |
+          if ! [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]{1,2}\.[0-9]{1,2}$ ]]; then
+            echo "::error::Name the tag like v1.2.3. The last two numbers go up to 99."
+            exit 1
+          fi
+          echo "APP_VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: npm ci
+      - run: npx vite build
+      - run: npx cap sync android
+      - name: Build and sign
+        working-directory: android
+        run: |
+          printf %s "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_FILE"
+          bash gradlew assembleRelease
+        env:
+          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/release.jks
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      - name: Is it signed with the right key?
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk splitmaar.apk
+          bash scripts/check-apk.sh splitmaar.apk "$VITE_ANDROID_CERT_SHA256"
+      - name: Put it on the Releases page
+        run: gh release create "$GITHUB_REF_NAME" splitmaar.apk --title "Splitmaar $APP_VERSION" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
