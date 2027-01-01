@@ -62,6 +62,9 @@ const site = (): Plugin => {
       { tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: contentRules(new URL(env.VITE_SUPABASE_URL!).origin) }, injectTo: 'head-prepend' },
     ],
     generateBundle() {
+      // Cloudflare Pages answers every unknown address with the app. A file that is gone must be "404" instead, or the page would
+      // keep the app's HTML in the place of a script. The nearest 404.html counts, and there must be none at the top.
+      for (const folder of ['assets', 'ocr', '.well-known']) this.emitFile({ type: 'asset', fileName: `${folder}/404.html`, source: 'Not found' })
       // Android asks the website whether the app may open its invite links.
       const fingerprint = env.VITE_ANDROID_CERT_SHA256
       if (!fingerprint) return
@@ -113,7 +116,7 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,woff2}'],
         // 7 MB that most people never need. Kept after the first use.
-        globIgnores: ['ocr/**', 'share-target.js'],
+        globIgnores: ['ocr/**', 'share-target.js', '**/404.html'],
         runtimeCaching: [{ urlPattern: ({ url }) => url.pathname.startsWith('/ocr/'), handler: 'CacheFirst', options: { cacheName: `ocr-${ocrVersion}` } }],
         importScripts: ['share-target.js'],
         navigateFallback: '/index.html',

@@ -66,7 +66,7 @@ Keep a list of these values while you go. The last column says where each one go
 |---|---|---|
 | `VITE_SUPABASE_URL` | `https://YOUR_REF.supabase.co` | variable |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | Starts with `sb_publishable_` | variable |
-| `VITE_SITE_URL` | `https://splitmaar.YOUR_NAME.workers.dev` | variable |
+| `VITE_SITE_URL` | `https://splitmaar.pages.dev` | variable |
 | `VITE_ANDROID_CERT_SHA256` | Fingerprint of your Android key. Only for the Android app | variable |
 | `SUPABASE_DB_URL` | Address of the database, with its password | secret |
 | `CLOUDFLARE_API_TOKEN` | Lets GitHub deploy the website | secret |
@@ -111,9 +111,15 @@ Gmail limits a personal account to roughly 500 emails a day. The app password be
 
 ## Step 3: Cloudflare
 
-1. Create a free account at https://dash.cloudflare.com and open **Workers & Pages**. The first time, Cloudflare asks for a name for your `workers.dev` address. You can still press **Change** next to **Your subdomain**. With the name `asha`, the website will be `https://splitmaar.asha.workers.dev`. This is `VITE_SITE_URL`.
-2. Note the **Account ID**, on the same page under **Account Details**. This is `CLOUDFLARE_ACCOUNT_ID`.
-3. Open https://dash.cloudflare.com/profile/api-tokens, press **Create Token**, and use the template **Edit Cloudflare Workers**. Choose your account, and **All zones**. The token is shown once. This is `CLOUDFLARE_API_TOKEN`.
+1. Create a free account at https://dash.cloudflare.com and open **Workers & Pages**. The first time, Cloudflare asks for a name for a `workers.dev` address. Any name will do, because the website does not use it.
+2. In the project folder, create the website. Its name becomes its address, here `https://splitmaar.pages.dev`. This is `VITE_SITE_URL`, without a `/` at the end.
+   ```
+   npx wrangler login
+   npx wrangler pages project create splitmaar --production-branch main
+   ```
+   If somebody else has the name already, Cloudflare adds a few letters to the address. For another name, also change `--project-name` in `.github/workflows/deploy.yml`.
+3. Note the **Account ID**, on the same page under **Account Details**. This is `CLOUDFLARE_ACCOUNT_ID`.
+4. Open https://dash.cloudflare.com/profile/api-tokens, press **Create Token**, and use the template **Edit Cloudflare Workers**. Its list must contain **Cloudflare Pages: Edit**; add that if it is missing. Choose your account, and **All zones**. The token is shown once. This is `CLOUDFLARE_API_TOKEN`.
 
 ## Step 4: Google sign-in, and the addresses that may sign people in
 
@@ -127,7 +133,7 @@ Gmail limits a personal account to roughly 500 emails a day. The app password be
    - Site URL: your `VITE_SITE_URL`
    - Redirect URLs, one by one:
      ```
-     https://splitmaar.YOUR_NAME.workers.dev/auth/callback
+     https://splitmaar.pages.dev/auth/callback
      app.splitmaar.expenses://auth/callback
      http://localhost:5173/auth/callback
      ```
@@ -292,5 +298,5 @@ This fills a **new** project, so that a mistake cannot destroy what you still ha
 | Service | Limit | What the app does |
 |---|---|---|
 | Supabase | 500 MB database, 1 GB files, 5 GB traffic a month | Loads lists in pages, and makes photos smaller than 300 KB |
-| Cloudflare | 100,000 requests a day to the small program. Files of the website are free | Only unusual addresses reach that program |
+| Cloudflare | Files of the website are free and unlimited. 100,000 runs a day of the small program | It runs three times a day |
 | GitHub | Public repository: free. Private: $12 of free use a month, about 2,000 minutes | One deployment uses about 25 minutes, spread over three machines |

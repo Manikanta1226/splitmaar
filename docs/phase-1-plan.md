@@ -23,8 +23,8 @@ SuperSix/
 │  ├─ connection.ts  deviceCache.ts   Offline state, and the copy of loaded data on the device
 │  ├─ styles.css  theme.ts            The design: colours, cards, chips, spacing
 │  ├─ router.ts  App.vue  main.ts
-├─ worker/index.ts   Cloudflare: a sign of life for the database, and "404" for files that are gone.
-│                    Files of the website are served without it. Settings in wrangler.jsonc
+├─ worker/           Cloudflare Worker: a sign of life for the database, three times a day.
+│                    The website itself is on Cloudflare Pages, for its short address
 ├─ supabase/
 │  ├─ migrations/    Every schema change
 │  ├─ tests/         pgTAP
