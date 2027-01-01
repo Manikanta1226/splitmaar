@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { formatMoney } from '@/domain/money'
 import { MAX_BY_PICTURE } from '@/domain/upi'
-import { googlePay, isPhone, payByPicture } from '@/platform/upi'
+import { googlePay, isChosenByUser, isPhone, payByPicture } from '@/platform/upi'
 import QrCode from './QrCode.vue'
 import UpiId from './UpiId.vue'
 
@@ -16,11 +16,12 @@ const emit = defineEmits<{ start: [copied: boolean]; error: [text: string] }>()
 const money = computed(() => formatMoney(props.amount, 'INR'))
 const paysHere = computed(() => isPhone && props.canPay && props.link !== undefined)
 const fitsPicture = computed(() => props.amount <= MAX_BY_PICTURE)
+/** Who pays on this phone does not need the code, and it would fill the screen. */
+const wantsCode = ref(false)
 
 async function openGooglePay() {
   try {
-    await payByPicture(googlePay.value!, props.link!)
-    emit('start', false)
+    if (await payByPicture(props.link!)) emit('start', false)
   } catch {
     emit('error', `${googlePay.value!.name} did not open. Copy the UPI ID instead.`)
   }
@@ -28,17 +29,19 @@ async function openGooglePay() {
 </script>
 
 <template>
-  <div v-if="paysHere" class="mb-5">
+  <template v-if="paysHere">
     <template v-if="googlePay && fitsPicture">
-      <v-btn color="primary" variant="flat" size="large" block class="mb-4" @click="openGooglePay">Pay with {{ googlePay.name }}</v-btn>
-      <p class="text-center mb-1">Or pay to the UPI ID in another app:</p>
+      <v-btn color="primary" variant="flat" size="large" block @click="openGooglePay">Pay with {{ googlePay.name }}</v-btn>
+      <p v-if="isChosenByUser" class="small muted text-center mt-2">Choose {{ googlePay.name }} in the list that opens.</p>
+      <p class="text-center mt-4 mb-1">Or pay to the UPI ID in another app:</p>
     </template>
     <UpiId :upi-id="upiId" :main="!googlePay || !fitsPicture" class="justify-center" @copied="emit('start', true)" @error="emit('error', $event)" />
     <p v-if="googlePay && !fitsPicture" class="small muted text-center mt-2">{{ googlePay.name }} opens with everything filled in only up to {{ formatMoney(MAX_BY_PICTURE, 'INR') }}.</p>
-  </div>
-  <template v-if="link">
-    <QrCode :text="link" :label="`QR code to pay ${to} ${money}`" class="mx-auto mb-2" />
-    <p class="text-center mb-3">{{ paysHere ? 'Or scan this with another phone' : 'Scan it with any UPI app' }} to pay {{ to }} {{ money }}.</p>
+    <v-btn v-if="!wantsCode" variant="text" color="primary" block class="mt-2" @click="wantsCode = true">Show QR code</v-btn>
+  </template>
+  <template v-if="link && (wantsCode || !paysHere)">
+    <QrCode :text="link" :label="`QR code to pay ${to} ${money}`" class="mx-auto mb-2" :class="{ 'mt-4': paysHere }" />
+    <p class="text-center mb-3">{{ paysHere ? 'Scan this with another phone' : 'Scan it with any UPI app' }} to pay {{ to }} {{ money }}.</p>
   </template>
   <UpiId v-if="!paysHere" :upi-id="upiId" class="justify-center" @error="emit('error', $event)" />
 </template>

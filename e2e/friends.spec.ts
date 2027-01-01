@@ -28,6 +28,7 @@ test('one balance with a friend for all groups, settled at once', async ({ page,
   await expect(dialog(page).getByText('₹300.00', { exact: true }).first()).toBeVisible()
   await expect(dialog(page).getByRole('listitem').filter({ hasText: 'Goa trip' })).toContainText('You owe₹500.00')
   await expect(dialog(page).getByRole('listitem').filter({ hasText: 'Flat 402' })).toContainText('Bala owes you₹200.00')
+  if (isMobile) await dialog(page).getByRole('button', { name: 'Show QR code' }).click()
   await expect(dialog(page).getByRole('img', { name: 'QR code to pay Bala ₹300.00' })).toBeVisible()
   if (isMobile) {
     // To the UPI app and back. The question waits, also when the phone closed Splitmaar.

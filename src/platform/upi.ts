@@ -13,14 +13,20 @@ if (isNative) void Phone.upiApps().then(({ apps }) => (upiApps.value = apps))
 /** Opens it the way its icon does, so without a payment. */
 export const openApp = ({ id }: UpiApp) => Phone.openApp({ id })
 
+const GOOGLE_PAY = 'com.google.android.apps.nbu.paisa.user'
+
+/** The website cannot open one app. On an Android phone it opens the share menu, and the user chooses Google Pay there. */
+export const isChosenByUser = !isNative && /Android/.test(navigator.userAgent)
+  && (navigator.canShare?.({ files: [new File([], 'upi-qr-code.png', { type: 'image/png' })] }) ?? false)
+
 /**
  * The one app that is known to open the payment, filled in, when it gets a picture of the QR
  * code. PhonePe takes pictures too, but as a photo for a chat.
  */
-export const googlePay = computed(() => upiApps.value.find(({ id }) => id === 'com.google.android.apps.nbu.paisa.user'))
+export const googlePay = computed(() => (isChosenByUser ? { id: GOOGLE_PAY, name: 'Google Pay' } : upiApps.value.find(({ id }) => id === GOOGLE_PAY)))
 
-/** Hands a picture of the QR code to the app, as the share menu does. */
-export async function payByPicture({ id }: UpiApp, link: string): Promise<void> {
+/** Hands a picture of the QR code to Google Pay. False when the user closed the share menu. */
+export async function payByPicture(link: string): Promise<boolean> {
   const { data, size } = encode(link, { border: 4 })
   const cell = 16
   const canvas = document.createElement('canvas')
@@ -32,7 +38,16 @@ export async function payByPicture({ id }: UpiApp, link: string): Promise<void> 
   data.forEach((row, y) => row.forEach((dark, x) => { if (dark) context.fillRect(x * cell, y * cell, cell, cell) }))
   const picture = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
   if (!picture) throw new Error('No picture')
-  await Phone.sendPicture({ id, content: await toBase64(picture) })
+  if (isNative) await Phone.sendPicture({ id: GOOGLE_PAY, content: await toBase64(picture) })
+  else {
+    try {
+      await navigator.share({ files: [new File([picture], 'upi-qr-code.png', { type: 'image/png' })] })
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') return false
+      throw error
+    }
+  }
+  return true
 }
 
 /** A payment to a friend can settle several groups. */

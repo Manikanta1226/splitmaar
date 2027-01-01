@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
+import { encode } from 'uqr'
 import { apiGroup, apiUser, choose, openAs, pick, spend } from './helpers'
 
 /** The words and the amount are on two lines. */
@@ -143,6 +144,8 @@ test('after a UPI app, the payment counts only once the user says that it worked
   await openAs(page, bala, `/groups/${group.id}?tab=balances`)
   await page.getByRole('button', { name: /^Settle up: / }).click()
   await expect(page.getByText('asha@okaxis')).toBeVisible()
+  // Who pays on this phone does not need the code.
+  if (isMobile) await page.getByRole('button', { name: 'Show QR code' }).click()
   await expect(page.getByRole('img', { name: 'QR code to pay Asha ₹300.50' })).toBeVisible()
   // UPI apps have to refuse a payment between people that another app fills in.
   await expect(page.locator('a[href^="upi:"]')).toHaveCount(0)
@@ -201,6 +204,50 @@ test('after a UPI app, the payment counts only once the user says that it worked
   await page.reload()
   await expectBalance(page, 'You owe ₹100.50')
   await expect(question).toHaveCount(0)
+})
+
+test('on an Android phone, Google Pay gets the payment as a picture of the QR code', async ({ page, request, isMobile }) => {
+  test.skip(!isMobile, 'A computer has no UPI apps')
+  // The share menu belongs to the phone. This one is closed the first time.
+  await page.addInitScript(() => {
+    let isClosed = true
+    navigator.canShare = () => true
+    navigator.share = async (data) => {
+      if (isClosed) {
+        isClosed = false
+        throw new DOMException('Share canceled', 'AbortError')
+      }
+      const bitmap = await createImageBitmap(data!.files![0]!)
+      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d')!
+      canvas.drawImage(bitmap, 0, 0)
+      const size = bitmap.width / 16
+      const isDark = (x: number, y: number) => canvas.getImageData(x * 16 + 8, y * 16 + 8, 1, 1).data[0]! < 128
+      Object.assign(window, { sharedCode: Array.from({ length: size }, (_, y) => Array.from({ length: size }, (__, x) => isDark(x, y))) })
+    }
+  })
+  const [asha, bala] = [await apiUser(request, 'Asha'), await apiUser(request, 'Bala')]
+  const group = await apiGroup(asha, [bala])
+  await spend(asha, group, 'Asha', { Bala: 200_001 })
+  await asha.update({ upi_id: 'asha@okaxis' })
+  await openAs(page, bala, `/groups/${group.id}?tab=balances`)
+  await page.getByRole('button', { name: /^Settle up: / }).click()
+  const pay = page.getByRole('button', { name: 'Pay with Google Pay' })
+  const question = page.getByText('Did the payment go through?')
+  // A picture of a code is not accepted for more than ₹2,000.
+  await expect(page.getByText('Google Pay opens with everything filled in only up to ₹2,000.00.')).toBeVisible()
+  await expect(pay).toHaveCount(0)
+  await page.getByLabel('Amount', { exact: true }).fill('2000')
+  await expect(pay).toBeInViewport({ ratio: 1 })
+
+  await pay.click()
+  await expect.poll(() => page.evaluate(() => 'sharedCode' in window)).toBe(false)
+  await expect(question).toHaveCount(0)
+  await pay.click()
+  await expect(question).toBeVisible()
+  const { data } = encode('upi://pay?pa=asha@okaxis&pn=Asha&am=2000.00&cu=INR&tn=Goa%20trip', { border: 4 })
+  expect(await page.evaluate(() => (window as unknown as { sharedCode: boolean[][] }).sharedCode)).toEqual(data)
+  await page.getByRole('button', { name: 'Yes, record it' }).click()
+  await expectBalance(page, 'You owe ₹0.01')
 })
 
 test('without a UPI ID, or in another currency, payments are still recorded', async ({ page, request }) => {

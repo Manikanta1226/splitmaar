@@ -139,18 +139,11 @@ const submit = handleSubmit(() => record.mutate())
     v-if="isAsking" v-model:error="error" :copied="isCopied" :upi-id="payeeUpiId" :to="inText(toId)" :amount="money(amountValue)" :is-saving="record.isPending.value"
     @paid="record.mutate()" @not-paid="didNotPay" />
 
-  <SheetCard v-else title="Record a payment" form @submit="submit">
+  <SheetCard v-else :title="fromId === me.id ? `Pay ${inText(toId)}` : 'Record a payment'" form @submit="submit">
     <p class="muted small">Splitmaar does not move money. Record the payment once it has gone through.</p>
     <AmountField v-model="amount" :currency="group.currency" :error-messages="amountProps['error-messages']" :hint="hint" class="my-5" />
 
-    <template v-for="(side, index) in sides" :key="side.label">
-      <v-icon v-if="index === 1" :icon="mdiArrowDown" class="d-block mx-auto my-1 muted" />
-      <v-select :model-value="side.id" :items="people" :label="side.label" hide-details @update:model-value="side.choose">
-        <template #prepend-inner><MemberAvatar :name="memberOf(side.id)?.display_name ?? '?'" :avatar="memberOf(side.id)?.profiles?.avatar" :size="32" class="mr-1" /></template>
-      </v-select>
-    </template>
-
-    <h3 class="mt-5 mb-2">How</h3>
+    <h3 class="mb-2">How</h3>
     <ChoiceChips v-model="method" label="How" :items="methods" />
     <section v-if="method === 'upi'" class="upi mt-4" aria-label="Pay by UPI">
       <UpiPay
@@ -161,6 +154,14 @@ const submit = handleSubmit(() => record.mutate())
       </p>
       <p v-else>{{ nameOf(toId) }} has no UPI ID in Splitmaar, so there is no QR code. You can still record the payment.</p>
     </section>
+
+    <h3 class="mt-6 mb-3">Who</h3>
+    <template v-for="(side, index) in sides" :key="side.label">
+      <v-icon v-if="index === 1" :icon="mdiArrowDown" class="d-block mx-auto my-1 muted" />
+      <v-select :model-value="side.id" :items="people" :label="side.label" hide-details @update:model-value="side.choose">
+        <template #prepend-inner><MemberAvatar :name="memberOf(side.id)?.display_name ?? '?'" :avatar="memberOf(side.id)?.profiles?.avatar" :size="32" class="mr-1" /></template>
+      </v-select>
+    </template>
 
     <div class="fields mt-6">
       <v-text-field v-model="settledOn" v-bind="settledOnProps" type="date" label="Date" min="2000-01-01" max="2100-01-01" class="half-field" />

@@ -137,6 +137,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.getByLabel('Amount', { exact: true }).fill('10')
     await choose(page, 'Who received it', 'Bala')
     await pick(page, 'How', 'UPI')
+    if (isMobile) await page.getByRole('button', { name: 'Show QR code' }).click()
     await expect(page.getByRole('img', { name: 'QR code to pay Bala ₹10.00' })).toBeVisible()
     await expect(page.getByRole('option')).toHaveCount(0)
     await expectAccessible(page)
