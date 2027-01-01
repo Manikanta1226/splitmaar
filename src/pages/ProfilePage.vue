@@ -183,7 +183,10 @@ watch(themeChoice, (choice) => {
             </div>
           </section>
 
-          <div><v-btn color="error" variant="text" @click="deleteOpen = true">Delete account</v-btn></div>
+          <div class="d-flex flex-wrap justify-space-between">
+            <v-btn color="error" variant="text" @click="deleteOpen = true">Delete account</v-btn>
+            <v-btn color="primary" variant="text" to="/privacy">Privacy</v-btn>
+          </div>
         </div>
       </div>
 

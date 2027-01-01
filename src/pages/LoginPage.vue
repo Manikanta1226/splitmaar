@@ -92,6 +92,7 @@ async function google() {
       <RouterLink class="link ml-1" :to="{ path: '/login/email', query: route.query }">Create account</RouterLink>
     </p>
     <p v-if="isApkOffered" class="text-center mt-4"><v-btn variant="text" color="primary" :prepend-icon="mdiAndroid" :href="apkUrl">Download Android app</v-btn></p>
+    <p class="text-center small mt-4"><RouterLink class="link" to="/privacy">Privacy</RouterLink></p>
   </WelcomeFrame>
 </template>
 

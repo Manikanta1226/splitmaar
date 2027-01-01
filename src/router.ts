@@ -41,6 +41,7 @@ export const router = createRouter({
     { path: '/insights', component: () => import('@/pages/InsightsPage.vue') },
     { path: '/notifications', component: () => import('@/pages/NotificationsPage.vue') },
     { path: '/profile', component: () => import('@/pages/ProfilePage.vue') },
+    { path: '/privacy', component: () => import('@/pages/PrivacyPage.vue'), meta: { public: true } },
     { path: '/:path(.*)*', component: () => import('@/pages/NotFoundPage.vue'), meta: { public: true } },
   ],
 })

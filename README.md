@@ -127,9 +127,10 @@ Gmail limits a personal account to roughly 500 emails a day. The app password be
 2. Under **Clients**, create an OAuth client of type **Web application**. The Android app uses this one too, because it signs in through the browser of the phone.
    - Authorised JavaScript origins: your `VITE_SITE_URL`, and `http://localhost:5173`
    - Authorised redirect URI: `https://YOUR_REF.supabase.co/auth/v1/callback`
-3. Under **Audience**, press **Publish app**. Until then, only the test users that you list can sign in. The app asks only for name, email and picture, so it needs no review for that. Google may show the address `YOUR_REF.supabase.co` instead of the name "Splitmaar". Sign-in works all the same.
-4. In Supabase, open [**Authentication → Providers → Google**](https://supabase.com/dashboard/project/_/auth/providers). Turn it on, and paste the client ID and the client secret. The client secret belongs only there.
-5. In Supabase, open [**Authentication → URL Configuration**](https://supabase.com/dashboard/project/_/auth/url-configuration):
+3. Under **Branding**, enter your `VITE_SITE_URL` as the application home page, and the same address with `/privacy` at the end as the privacy policy. Under **Authorised domains**, add the address of the website without `https://`. Read the page `/privacy` of the app first: it has to be true for the way you run it.
+4. Under **Audience**, press **Publish app**. Until then, only the test users that you list can sign in. The app asks only for name, email and picture, so it needs no review for that. Google may show the address `YOUR_REF.supabase.co` instead of the name "Splitmaar". Sign-in works all the same.
+5. In Supabase, open [**Authentication → Providers → Google**](https://supabase.com/dashboard/project/_/auth/providers). Turn it on, and paste the client ID and the client secret. The client secret belongs only there.
+6. In Supabase, open [**Authentication → URL Configuration**](https://supabase.com/dashboard/project/_/auth/url-configuration):
    - Site URL: your `VITE_SITE_URL`
    - Redirect URLs, one by one:
      ```

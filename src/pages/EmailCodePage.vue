@@ -102,6 +102,7 @@ function changeEmail() {
         </div>
       </form>
     </section>
+    <p class="text-center small mt-4"><RouterLink class="link" to="/privacy">Privacy</RouterLink></p>
   </WelcomeFrame>
 </template>
 

@@ -60,6 +60,13 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expect(page.getByText('Enter your password')).toBeVisible()
     await expectAccessible(page)
 
+    // Google asks for this page, and opens it without an account.
+    await page.getByRole('link', { name: 'Privacy' }).click()
+    await expect(page.getByRole('heading', { name: 'Who can see it' })).toBeVisible()
+    await expectAccessible(page)
+    await page.getByRole('button', { name: 'Back' }).click()
+    await expect(page).toHaveURL(/\/login$/)
+
     await page.goto('/login/email')
     await expectAccessible(page)
     await requestCode(page, emailFor(newUsername()))
