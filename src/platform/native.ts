@@ -19,6 +19,8 @@ export interface UpiApp {
 interface PhonePlugin {
   upiApps: () => Promise<{ apps: UpiApp[] }>
   openApp: (options: { id: string }) => Promise<void>
+  /** Gives a PNG picture to that app. The content is in Base64. */
+  sendPicture: (options: { id: string; content: string }) => Promise<void>
   /** The user chooses where. The content is in Base64. */
   saveFile: (options: { name: string; type: string; content: string }) => Promise<void>
   /** From the share menu of another app. The photo is the path of a copy, or empty when it could not be read. */

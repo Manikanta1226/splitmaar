@@ -2,6 +2,7 @@ package app.splitmaar.expenses;
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
@@ -11,6 +12,7 @@ import android.os.Environment;
 import android.util.Base64;
 import android.widget.Toast;
 import androidx.activity.result.ActivityResult;
+import androidx.core.content.FileProvider;
 import androidx.core.content.IntentCompat;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
@@ -101,6 +103,33 @@ public class PhonePlugin extends Plugin {
         }
         getActivity().startActivity(intent);
         call.resolve();
+    }
+
+    /** Gives a picture to one other app, as the share menu does. The content is a PNG in Base64. */
+    @PluginMethod
+    public void sendPicture(PluginCall call) {
+        // Other apps may read this folder, see file_paths.xml.
+        File file = new File(getContext().getCacheDir(), "shared/upi-qr-code.png");
+        try {
+            file.getParentFile().mkdirs();
+            try (OutputStream out = new FileOutputStream(file)) {
+                out.write(Base64.decode(call.getString("content", ""), Base64.DEFAULT));
+            }
+            Uri picture = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", file);
+            Intent intent = new Intent(Intent.ACTION_SEND)
+                .setPackage(call.getString("id"))
+                .setType("image/png")
+                .putExtra(Intent.EXTRA_STREAM, picture)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            // The permission to read it goes only to what is in here.
+            intent.setClipData(ClipData.newRawUri(null, picture));
+            getActivity().startActivity(intent);
+            call.resolve();
+        } catch (ActivityNotFoundException problem) {
+            call.reject("This app takes no pictures", "NO_APP");
+        } catch (IOException problem) {
+            call.reject("The picture could not be written", problem);
+        }
     }
 
     /** Asks where to save a file. The content is in Base64. */

@@ -1,3 +1,6 @@
+/** NPCI's limit for paying a person by a picture of a QR code. The camera and a UPI ID have no such limit. */
+export const MAX_BY_PICTURE = 200_000n
+
 export interface UpiPayment {
   upiId: string
   name: string

@@ -1,16 +1,39 @@
+import { encode } from 'uqr'
+import { computed, ref } from 'vue'
 import type { Settlement } from '@/api/settlements'
-import { isNative, Phone, type UpiApp } from './native'
-
-export type { UpiApp }
+import { isNative, Phone, toBase64, type UpiApp } from './native'
 
 /** UPI apps are on phones. On a computer the QR code is the way to pay. */
 export const isPhone = isNative || window.matchMedia('(pointer: coarse)').matches
 
-/** A browser does not tell which apps are on the phone. */
-export const findUpiApps = async (): Promise<UpiApp[]> => (isNative ? (await Phone.upiApps()).apps : [])
+/** The UPI apps on this phone. Empty in a browser, which does not tell. */
+export const upiApps = ref<UpiApp[]>([])
+if (isNative) void Phone.upiApps().then(({ apps }) => (upiApps.value = apps))
 
 /** Opens it the way its icon does, so without a payment. */
 export const openApp = ({ id }: UpiApp) => Phone.openApp({ id })
+
+/**
+ * The one app that is known to open the payment, filled in, when it gets a picture of the QR
+ * code. PhonePe takes pictures too, but as a photo for a chat.
+ */
+export const googlePay = computed(() => upiApps.value.find(({ id }) => id === 'com.google.android.apps.nbu.paisa.user'))
+
+/** Hands a picture of the QR code to the app, as the share menu does. */
+export async function payByPicture({ id }: UpiApp, link: string): Promise<void> {
+  const { data, size } = encode(link, { border: 4 })
+  const cell = 16
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = size * cell
+  const context = canvas.getContext('2d')!
+  context.fillStyle = '#fff'
+  context.fillRect(0, 0, canvas.width, canvas.height)
+  context.fillStyle = '#000'
+  data.forEach((row, y) => row.forEach((dark, x) => { if (dark) context.fillRect(x * cell, y * cell, cell, cell) }))
+  const picture = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
+  if (!picture) throw new Error('No picture')
+  await Phone.sendPicture({ id, content: await toBase64(picture) })
+}
 
 /** A payment to a friend can settle several groups. */
 export type PendingPayment = Settlement & { groupId?: string }

@@ -48,7 +48,10 @@ const link = canUseUpi ? upiLink({ upiId: props.friend.upiId!, name: props.frien
 const title = computed(() => (total === 0n ? `Even out with ${props.friend.name}` : iPay ? `Pay ${props.friend.name}` : `${props.friend.name} paid you`))
 
 const withMethod = () => payments.map((payment) => ({ ...payment, method: method.value }))
-function onUpiStart() {
+/** Whether the user pays to the copied UPI ID, and not in an app that got the payment filled in. */
+const isCopied = ref(true)
+function onUpiStart(copied: boolean) {
+  isCopied.value = copied
   savePendingPayments(props.friend.key, withMethod())
   isAsking.value = true
 }
@@ -74,7 +77,7 @@ const record = useMutation({
 
 <template>
   <UpiSteps
-    v-if="isAsking" v-model:error="error" :upi-id="friend.upiId" :to="friend.name" :amount="money(total)" :is-saving="record.isPending.value"
+    v-if="isAsking" v-model:error="error" :copied="isCopied" :upi-id="friend.upiId" :to="friend.name" :amount="money(total)" :is-saving="record.isPending.value"
     @paid="record.mutate()" @not-paid="didNotPay" />
 
   <SheetCard v-else :title="title">
@@ -91,7 +94,7 @@ const record = useMutation({
       <h3 class="mb-2">How</h3>
       <ChoiceChips v-model="method" label="How" :items="methods" />
       <section v-if="method === 'upi' && iPay" class="upi mt-4" aria-label="Pay by UPI">
-        <UpiPay v-if="friend.upiId" :upi-id="friend.upiId" :link="link" :to="friend.name" :amount="money(total)" can-pay @start="onUpiStart" @error="error = $event" />
+        <UpiPay v-if="friend.upiId" :upi-id="friend.upiId" :link="link" :to="friend.name" :amount="-total" can-pay @start="onUpiStart" @error="error = $event" />
         <p v-else>{{ friend.name }} has no UPI ID in Splitmaar, so there is no QR code. You can still record the payment.</p>
       </section>
     </template>

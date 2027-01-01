@@ -106,7 +106,10 @@ const link = computed(() => {
   return upiLink({ upiId: payeeUpiId.value, name, amount: amountValue.value, note: props.group.name })
 })
 
-function onUpiStart() {
+/** Whether the user pays to the copied UPI ID, and not in an app that got the payment filled in. */
+const isCopied = ref(true)
+function onUpiStart(copied: boolean) {
+  isCopied.value = copied
   savePendingPayments(props.me.id, [payment()])
   isAsking.value = true
 }
@@ -133,7 +136,7 @@ const submit = handleSubmit(() => record.mutate())
 
 <template>
   <UpiSteps
-    v-if="isAsking" v-model:error="error" :upi-id="payeeUpiId" :to="inText(toId)" :amount="money(amountValue)" :is-saving="record.isPending.value"
+    v-if="isAsking" v-model:error="error" :copied="isCopied" :upi-id="payeeUpiId" :to="inText(toId)" :amount="money(amountValue)" :is-saving="record.isPending.value"
     @paid="record.mutate()" @not-paid="didNotPay" />
 
   <SheetCard v-else title="Record a payment" form @submit="submit">
@@ -151,7 +154,7 @@ const submit = handleSubmit(() => record.mutate())
     <ChoiceChips v-model="method" label="How" :items="methods" />
     <section v-if="method === 'upi'" class="upi mt-4" aria-label="Pay by UPI">
       <UpiPay
-        v-if="payeeUpiId" :key="payeeUpiId" :upi-id="payeeUpiId" :link="link" :to="inText(toId)" :amount="money(amountValue)" :can-pay="fromId === me.id"
+        v-if="payeeUpiId" :key="payeeUpiId" :upi-id="payeeUpiId" :link="link" :to="inText(toId)" :amount="amountValue" :can-pay="fromId === me.id"
         @start="onUpiStart" @error="error = $event" />
       <p v-else-if="toId === me.id">
         <RouterLink to="/profile">Add your UPI ID to your profile</RouterLink>, and people can pay you with a QR code.
