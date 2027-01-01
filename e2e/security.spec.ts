@@ -2,7 +2,7 @@ import { expect, test, type APIRequestContext } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { localDate } from '../src/domain/dates'
 import {
-  apiGroup, apikey, apiUser, type ApiUser, createAccount, emailFor, enterCode, expectSignedInAs, finishAccount, newUsername, PASSWORD, readCode, requestCode, url,
+  apiGroup, apikey, apiUser, type ApiUser, createAccount, emailFor, enterCode, expectSignedInAs, finishAccount, newUsername, openAs, PASSWORD, readCode, requestCode, url,
 } from './helpers'
 
 // These call the API directly, the way an attacker would.
@@ -228,4 +228,14 @@ test('Google sign-in starts with PKCE', async ({ page, baseURL }) => {
   expect(query.get('provider')).toBe('google')
   expect(query.get('code_challenge')).toBeTruthy()
   expect(query.get('redirect_to')).toBe(`${baseURL}/auth/callback`)
+})
+
+test('the security rules of the page refuse nothing that belongs to the app', async ({ page, request }) => {
+  const refused: string[] = []
+  page.on('console', (message) => { if (message.text().includes('Content Security Policy')) refused.push(message.text().slice(0, 200)) })
+  await openAs(page, await apiUser(request, 'Asha'), '/')
+  for (const path of ['/groups', '/friends', '/personal', '/profile', '/add']) await page.goto(path, { waitUntil: 'networkidle' })
+  // The font with the currency signs is a file of its own.
+  expect(await page.evaluate(async () => (await document.fonts.load('16px "Anek Latin"', '₹')).map(({ status }) => status))).toEqual(['loaded'])
+  expect(refused).toEqual([])
 })

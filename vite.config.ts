@@ -124,6 +124,8 @@ export default defineConfig({
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
+  // The small font with ₹ and € would become a part of the stylesheet, and contentRules refuses that.
+  build: { assetsInlineLimit: (file) => (file.endsWith('.woff2') ? false : undefined) },
   server: { port: 5173, strictPort: true },
   // Vuetify components are found one by one as pages open. Pre-bundling each new one reloads the page and clears forms.
   optimizeDeps: { include: ['tesseract.js'], exclude: ['vuetify'] },
