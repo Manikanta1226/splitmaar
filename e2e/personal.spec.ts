@@ -277,6 +277,8 @@ test('budgets warn at 80% and at 100%, and count the share in groups', async ({ 
 
 test('a recurring expense creates every date once', async ({ page, browser, request }) => {
   const asha = await apiUser(request, 'Asha')
+  // The message shows when the field loses the focus, just before the tap on Save counts. A correction in between would be saved.
+  const tapHandled = () => page.evaluate(() => new Promise((done) => setTimeout(done, 100)))
   await openAs(page, asha, '/personal?tab=recurring')
   await page.getByRole('link', { name: 'Add recurring expense' }).click()
   await page.getByLabel('Amount', { exact: true }).fill('60')
@@ -285,10 +287,12 @@ test('a recurring expense creates every date once', async ({ page, browser, requ
   await page.getByLabel('Date', { exact: true }).fill('2001-01-01')
   await saveButton(page).click()
   await expect(page.getByText('A repeating expense can start at most a year ago')).toBeVisible()
+  await tapHandled()
   await page.getByLabel('Date', { exact: true }).fill(daysAgo(15))
   await page.getByLabel('Last date (optional)').fill(daysAgo(16))
   await saveButton(page).click()
   await expect(page.getByText(`Choose a date from ${formatDate(daysAgo(15))}`)).toBeVisible()
+  await tapHandled()
   await page.getByLabel('Last date (optional)').fill('')
   await saveButton(page).click()
   await expect(rows(page, 'Milk')).toContainText(`Every week · Next on ${formatDate(daysAgo(-6))}`)
