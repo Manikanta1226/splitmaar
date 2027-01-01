@@ -83,6 +83,8 @@ export default defineConfig({
     site(),
     vuetify({ autoImport: true }),
     VitePWA({
+      // The usual name, sw.js, is for browsers that still have an old version. See public/sw.js.
+      filename: 'service-worker.js',
       // For open pages, see UpdateNotice.vue.
       registerType: 'autoUpdate',
       injectRegister: false,
@@ -116,7 +118,7 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,woff2}'],
         // 7 MB that most people never need. Kept after the first use.
-        globIgnores: ['ocr/**', 'newest-page.js', 'share-target.js', '**/404.html'],
+        globIgnores: ['ocr/**', 'sw.js', 'newest-page.js', 'share-target.js', '**/404.html'],
         runtimeCaching: [{ urlPattern: ({ url }) => url.pathname.startsWith('/ocr/'), handler: 'CacheFirst', options: { cacheName: `ocr-${ocrVersion}` } }],
         importScripts: ['newest-page.js', 'share-target.js'],
         // Would open the copy on the device even when the server has a newer version. See public/newest-page.js.

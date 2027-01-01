@@ -28,7 +28,7 @@ test.describe('with the installed app', () => {
   test.use({ serviceWorkers: 'allow' })
   // The development server has no service worker, on purpose: it would keep showing old code.
   test.beforeEach(async ({ request }) => {
-    const worker = await request.get('/sw.js')
+    const worker = await request.get('/service-worker.js')
     test.skip(!worker.headers()['content-type']?.includes('javascript'), 'needs the production build')
   })
   const workerReady = (page: Page) => page.evaluate(async () => void (await navigator.serviceWorker.ready))
@@ -101,6 +101,24 @@ test.describe('with the installed app', () => {
     })
     await opensWith('Splitmaar', (route) => route.fulfill({ status: 503 }))
     await opensWith('Splitmaar', () => 'no answer')
+  })
+
+  test('a browser that kept an old version gets the newest one by itself', async ({ page, context }) => {
+    // Until 1 January 2027 the service worker was called sw.js and always opened its own copy.
+    await context.route('/sw.js', (route) => route.fulfill({
+      contentType: 'text/javascript',
+      body: `self.addEventListener('fetch', (event) => {
+        if (event.request.mode === 'navigate') event.respondWith(new Response('<h1>Old version</h1>', { headers: { 'content-type': 'text/html' } }))
+      })`,
+    }))
+    await page.goto('/icon.svg')
+    await page.evaluate(async () => { await navigator.serviceWorker.register('/sw.js'); await navigator.serviceWorker.ready })
+    await context.unroute('/sw.js')
+    await page.goto('/login')
+    await expect(page.getByRole('heading', { name: 'Old version' })).toBeVisible()
+    await expect(page.getByLabel('Username or email')).toBeVisible()
+    // And it keeps a new copy for the time without a connection.
+    await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.active?.scriptURL)).toMatch(/service-worker\.js$/)
   })
 
   test('the app can be installed', async ({ page, context }) => {

@@ -133,7 +133,7 @@ test.describe('with the installed app', () => {
 
   test('the share menu of a phone hands over a text and a photo', async ({ page, context, request }) => {
     test.slow()
-    const worker = await request.get('/sw.js')
+    const worker = await request.get('/service-worker.js')
     test.skip(!worker.headers()['content-type']?.includes('javascript'), 'needs the production build')
     const asha = await apiUser(request, 'Asha')
     await apiGroup(asha, [], ['Bala'])
