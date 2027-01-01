@@ -222,6 +222,7 @@ They are read from `activity_log`: what others did, in groups you are in, since 
 - The QR code follows NPCI's "UPI Linking Specifications" 1.6: `upi://pay?pa=…&pn=…&am=…&cu=INR&tn=…`.
 - There is no button that opens a UPI app with the payment filled in. Clause 7.9 of NPCI's [UPI Consolidated Circular](https://www.npci.org.in/uploads/UPI_Consolidated_Circular_f9c023a0ef.pdf) (18 September 2026) says that such payments between people are not allowed, and PhonePe refuses them. On a phone, people copy the UPI ID and pay to it in their UPI app. The Android app lists the UPI apps on the phone and opens one like its icon does.
 - "Pay with Google Pay" hands Google Pay a picture of the QR code, and it opens the payment filled in. The Android app gives it straight to Google Pay. The website opens the share menu on Android phones, and the user chooses Google Pay there. NPCI allows that between people up to ₹2,000. PhonePe takes such a picture as a photo for a chat (both tried on a phone on 1 January 2027), so there people copy the UPI ID.
+- "Settle up" at the top of a group starts with the most the user owes to one person. When something is missing, the form says what: an amount, or the UPI ID of the other person.
 - When a code carries an amount, the UPI app must not let the payer change it. For a partial payment, change the amount in Splitmaar first.
 - Splitmaar cannot see whether a payment worked. After the UPI ID is copied it asks, and records only on "Yes". The question is kept on the phone, because the phone may close Splitmaar in the meantime.
 

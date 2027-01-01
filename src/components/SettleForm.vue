@@ -2,7 +2,7 @@
 import { mdiArrowDown } from '@mdi/js'
 import { useMutation } from '@tanstack/vue-query'
 import { useForm } from 'vee-validate'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { z } from 'zod'
 import { toMessage } from '@/api/errors'
 import type { Group, Member } from '@/api/groups'
@@ -53,7 +53,9 @@ const first = pending ?? props.start
 const fromId = ref(first?.fromMemberId ?? props.me.id)
 const toId = ref(first?.toMemberId ?? someoneElse)
 const isInr = props.group.currency === 'INR'
-const method = ref<SettlementMethod>(pending?.method ?? (isInr && fromId.value === props.me.id && upiIdOf(toId.value) ? 'upi' : 'cash'))
+const isPayer = computed(() => fromId.value === props.me.id)
+const usualMethod = computed<SettlementMethod>(() => (isInr && isPayer.value && upiIdOf(toId.value) ? 'upi' : 'cash'))
+const method = ref<SettlementMethod>(pending?.method ?? usualMethod.value)
 const methods = SETTLEMENT_METHODS.filter((row) => isInr || row.value !== 'upi')
 const people = computed(() => props.members.map((member) => ({ value: member.id, title: props.nameOf(member.id) })))
 
@@ -88,6 +90,12 @@ const [note, noteProps] = defineField('note', fieldOptions)
 
 const amountValue = computed(() => parseMoney(amount.value) ?? 0n)
 const open = computed(() => props.openAmount(fromId.value, toId.value))
+// Both follow the chosen people, until the user changes them.
+watch(usualMethod, (now, before) => { if (method.value === before) method.value = now })
+let filledIn = amount.value
+watch([fromId, toId], () => {
+  if (amount.value === filledIn) amount.value = filledIn = open.value > 0n ? toMoneyInput(open.value) : ''
+})
 const hint = computed(() => (amountValue.value > open.value ? `More than what is open between them (${money(open.value)}). Is it already recorded?` : ''))
 const sides = computed(() => [
   { label: 'Who paid', id: fromId.value, choose: chooseFrom },
@@ -100,6 +108,8 @@ const payment = (): Settlement => ({
 // Paying by UPI --------------------------------------------------------------
 
 const payeeUpiId = computed(() => upiIdOf(toId.value))
+/** Without this, nobody would know why there is no button to pay. */
+const lacksUpiId = computed(() => isInr && isPayer.value && !payeeUpiId.value)
 const link = computed(() => {
   if (!payeeUpiId.value || amountValue.value === 0n) return undefined
   const name = memberOf(toId.value)!.display_name
@@ -139,20 +149,20 @@ const submit = handleSubmit(() => record.mutate())
     v-if="isAsking" v-model:error="error" :copied="isCopied" :upi-id="payeeUpiId" :to="inText(toId)" :amount="money(amountValue)" :is-saving="record.isPending.value"
     @paid="record.mutate()" @not-paid="didNotPay" />
 
-  <SheetCard v-else :title="fromId === me.id ? `Pay ${inText(toId)}` : 'Record a payment'" form @submit="submit">
+  <SheetCard v-else :title="isPayer ? `Pay ${inText(toId)}` : 'Record a payment'" form @submit="submit">
     <p class="muted small">Splitmaar does not move money. Record the payment once it has gone through.</p>
     <AmountField v-model="amount" :currency="group.currency" :error-messages="amountProps['error-messages']" :hint="hint" class="my-5" />
 
     <h3 class="mb-2">How</h3>
     <ChoiceChips v-model="method" label="How" :items="methods" />
-    <section v-if="method === 'upi'" class="upi mt-4" aria-label="Pay by UPI">
+    <section v-if="method === 'upi' || lacksUpiId" class="upi mt-4" aria-label="Pay by UPI">
       <UpiPay
-        v-if="payeeUpiId" :key="payeeUpiId" :upi-id="payeeUpiId" :link="link" :to="inText(toId)" :amount="amountValue" :can-pay="fromId === me.id"
+        v-if="payeeUpiId" :key="payeeUpiId" :upi-id="payeeUpiId" :link="link" :to="inText(toId)" :amount="amountValue" :can-pay="isPayer"
         @start="onUpiStart" @error="error = $event" />
       <p v-else-if="toId === me.id">
         <RouterLink to="/profile">Add your UPI ID to your profile</RouterLink>, and people can pay you with a QR code.
       </p>
-      <p v-else>{{ nameOf(toId) }} has no UPI ID in Splitmaar, so there is no QR code. You can still record the payment.</p>
+      <p v-else>{{ nameOf(toId) }} has no UPI ID in Splitmaar yet, so you cannot pay by UPI from here. They can add it in their profile. You can still record the payment.</p>
     </section>
 
     <h3 class="mt-6 mb-3">Who</h3>

@@ -250,6 +250,42 @@ test('on an Android phone, Google Pay gets the payment as a picture of the QR co
   await expectBalance(page, 'You owe ₹0.01')
 })
 
+test('the big "Settle up" button starts with what the user owes, and shows how to pay it', async ({ page, request, isMobile }) => {
+  await page.addInitScript(() => { navigator.canShare = () => true })
+  const [asha, bala] = [await apiUser(request, 'Asha'), await apiUser(request, 'Bala')]
+  // Ravi is the first in the list, but it is Asha who gets the most.
+  const group = await apiGroup(bala, [asha], ['Ravi'])
+  await spend(asha, group, 'Ravi', { Bala: 300 })
+  await spend(asha, group, 'Asha', { Bala: 500 })
+  await asha.update({ upi_id: 'asha@okaxis' })
+  const pay = page.getByRole('button', { name: 'Pay with Google Pay' })
+  const amount = page.getByLabel('Amount', { exact: true })
+
+  await openAs(page, bala, `/groups/${group.id}`)
+  await expectBalance(page, 'You owe ₹8.00')
+  await page.getByRole('button', { name: 'Settle up', exact: true }).click()
+  await expect(dialog(page).getByRole('heading', { name: 'Pay Asha' })).toBeVisible()
+  await expect(amount).toHaveValue('5')
+  if (isMobile) await expect(pay).toBeInViewport({ ratio: 1 })
+  else await expect(page.getByRole('img', { name: 'QR code to pay Asha ₹5.00' })).toBeVisible()
+
+  // The amount follows the person, until the user changes it.
+  await choose(page, 'Who received it', 'Ravi')
+  await expect(amount).toHaveValue('3')
+  await expect(page.getByText('Ravi has no UPI ID in Splitmaar')).toBeVisible()
+  await expect(pay).toHaveCount(0)
+  await amount.fill('2')
+  await choose(page, 'Who received it', 'Asha')
+  await expect(amount).toHaveValue('2')
+  if (!isMobile) return
+  await expect(pay).toBeEnabled()
+
+  // Without an amount the button stays, and says what is missing.
+  await amount.fill('')
+  await expect(pay).toBeDisabled()
+  await expect(page.getByText('Enter the amount first.')).toBeVisible()
+})
+
 test('without a UPI ID, or in another currency, payments are still recorded', async ({ page, request }) => {
   const [asha, bala] = [await apiUser(request, 'Asha'), await apiUser(request, 'Bala')]
   const group = await apiGroup(asha, [bala])

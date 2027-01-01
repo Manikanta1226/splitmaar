@@ -11,10 +11,13 @@
         <intent>
             <action android:name="android.media.action.IMAGE_CAPTURE" />
         </intent>
+        <!-- UPI apps. The host has to be here: without it, Android hides the apps that register for upi://pay and not for all of upi. -->
         <intent>
             <action android:name="android.intent.action.VIEW" />
-            <data android:scheme="upi" />
+            <data android:scheme="upi" android:host="pay" />
         </intent>
+        <!-- Google Pay by its name as well, as Google asks for. See src/platform/upi.ts. -->
+        <package android:name="com.google.android.apps.nbu.paisa.user" />
     </queries>
 
     <!-- No backup: everything is on the server, and what is left here is the sign-in of this phone. -->

@@ -78,7 +78,7 @@ public class PhonePlugin extends Plugin {
         return file;
     }
 
-    /** The UPI apps on this phone. This kind of address is under "queries" in the manifest. */
+    /** The UPI apps on this phone. The same address has to be under "queries" in the manifest. */
     @PluginMethod
     public void upiApps(PluginCall call) {
         PackageManager packages = getContext().getPackageManager();

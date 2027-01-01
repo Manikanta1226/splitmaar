@@ -3,6 +3,7 @@ import { mdiAccountPlus, mdiHandCoin } from '@mdi/js'
 import { computed } from 'vue'
 import type { Group, Member } from '@/api/groups'
 import { useBalances } from '@/composables/useBalances'
+import type { Transfer } from '@/domain/balances'
 import { formatMoney } from '@/domain/money'
 import { GROUP_TYPES } from '@/labels'
 import HeroAmount from './HeroAmount.vue'
@@ -12,7 +13,7 @@ import MemberAvatar from './MemberAvatar.vue'
 
 // The top of a group: where the user stands, who is in it, and the two things people come for.
 const props = defineProps<{ group: Group; me: Member; members: Member[] }>()
-defineEmits<{ settle: []; invite: [] }>()
+defineEmits<{ settle: [start?: Transfer]; invite: [] }>()
 
 const { balances, payments } = useBalances(() => props.group)
 const balance = computed(() => balances.value?.get(props.me.id))
@@ -20,6 +21,11 @@ const balance = computed(() => balances.value?.get(props.me.id))
 const isEvenButOwing = computed(
   () => balance.value === 0n && payments.value?.some((row) => row.fromMemberId === props.me.id || row.toMemberId === props.me.id),
 )
+/** The payment to start from: the most the user owes to one person, or else the most one person owes them. */
+const mainPayment = computed(() => {
+  const sorted = [...(payments.value ?? [])].sort((a, b) => (a.amount > b.amount ? -1 : 1))
+  return sorted.find((row) => row.fromMemberId === props.me.id) ?? sorted.find((row) => row.toMemberId === props.me.id)
+})
 const peopleText = computed(() => `${props.members.length} ${props.members.length === 1 ? 'person' : 'people'}`)
 </script>
 
@@ -40,7 +46,7 @@ const peopleText = computed(() => `${props.members.length} ${props.members.lengt
       <span class="small strong ml-2">{{ peopleText }}</span>
     </RouterLink>
     <div v-if="!group.archived_at" class="actions">
-      <v-btn v-if="members.length > 1" variant="flat" :prepend-icon="mdiHandCoin" @click="$emit('settle')">Settle up</v-btn>
+      <v-btn v-if="members.length > 1" variant="flat" :prepend-icon="mdiHandCoin" @click="$emit('settle', mainPayment)">Settle up</v-btn>
       <v-btn :variant="members.length > 1 ? 'tonal' : 'flat'" :prepend-icon="mdiAccountPlus" @click="$emit('invite')">Invite people</v-btn>
     </div>
   </HeroCard>

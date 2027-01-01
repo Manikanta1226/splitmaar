@@ -74,7 +74,7 @@ watch([() => groups.value?.find(({ id }) => id === props.groupId)?.unread, isOff
       <v-alert v-if="group.archived_at" :icon="mdiArchive" type="info" class="mb-4" text="This group is archived. You can look, but not change anything." />
 
       <div class="group">
-        <GroupHero :group="group" :me="me" :members="activeMembers" class="hero" @settle="settle()" @invite="inviteOpen = true" />
+        <GroupHero :group="group" :me="me" :members="activeMembers" class="hero" @settle="settle" @invite="inviteOpen = true" />
         <div class="lists">
           <v-tabs v-model="tab" class="segments mb-4" grow>
             <v-tab value="expenses">Expenses</v-tab>

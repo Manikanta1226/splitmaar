@@ -93,9 +93,9 @@ const record = useMutation({
     <template v-if="total !== 0n">
       <h3 class="mb-2">How</h3>
       <ChoiceChips v-model="method" label="How" :items="methods" />
-      <section v-if="method === 'upi' && iPay" class="upi mt-4" aria-label="Pay by UPI">
+      <section v-if="isInr && iPay && (method === 'upi' || !friend.upiId)" class="upi mt-4" aria-label="Pay by UPI">
         <UpiPay v-if="friend.upiId" :upi-id="friend.upiId" :link="link" :to="friend.name" :amount="-total" can-pay @start="onUpiStart" @error="error = $event" />
-        <p v-else>{{ friend.name }} has no UPI ID in Splitmaar, so there is no QR code. You can still record the payment.</p>
+        <p v-else>{{ friend.name }} has no UPI ID in Splitmaar yet, so you cannot pay by UPI from here. They can add it in their profile. You can still record the payment.</p>
       </section>
     </template>
     <p class="small muted mt-4">
