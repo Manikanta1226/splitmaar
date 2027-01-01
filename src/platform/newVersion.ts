@@ -22,3 +22,15 @@ export async function findNewVersion(): Promise<string | undefined> {
   const { tag_name: latest } = (await response.json()) as { tag_name: string }
   return isNewer(latest, version) ? latest.replace(/^v/, '') : undefined
 }
+
+/** Its name changes with every version of the website. */
+const mainScript = (page: Document) => page.querySelector('script[type="module"][src^="/assets/"]')?.getAttribute('src')
+
+/** Whether the website has another version than this page. */
+export async function isOutdated(): Promise<boolean> {
+  // With a question mark, because the service worker answers "/" with the copy on the device.
+  const response = await fetch('/?newest', { cache: 'no-cache', signal: AbortSignal.timeout(3000) })
+  const newest = mainScript(new DOMParser().parseFromString(await response.text(), 'text/html'))
+  // The page of an error has none.
+  return Boolean(newest) && newest !== mainScript(document)
+}

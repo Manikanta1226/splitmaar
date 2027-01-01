@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
+import { expect, test, type APIRequestContext, type Page, type Route } from '@playwright/test'
 import { apiGroup, apiUser, type ApiUser, homeHeading, openAs, openProfile, saveButton, signIn, PASSWORD, spend, url } from './helpers'
 
 /** What this device keeps of the loaded data. */
@@ -84,6 +84,25 @@ test.describe('with the installed app', () => {
     await expect(page.getByTestId('my-balance')).toContainText('₹200.00')
   })
 
+  test('the newest version opens, or the copy on the device when the server is slow or down', async ({ page, context }) => {
+    const opensWith = async (title: string, answer: (route: Route) => unknown) => {
+      // The service worker asks for the same page, whatever the address.
+      await context.route('/', answer)
+      await page.goto('/login')
+      await expect(page).toHaveTitle(title)
+      await expect(page.getByLabel('Username or email')).toBeVisible()
+      await context.unroute('/')
+    }
+    await page.goto('/login')
+    await workerReady(page)
+    await opensWith('The next version', async (route) => {
+      const response = await route.fetch()
+      await route.fulfill({ response, body: (await response.text()).replace('<title>Splitmaar', '<title>The next version') })
+    })
+    await opensWith('Splitmaar', (route) => route.fulfill({ status: 503 }))
+    await opensWith('Splitmaar', () => 'no answer')
+  })
+
   test('the app can be installed', async ({ page, context }) => {
     await page.goto('/login')
     await workerReady(page)
@@ -115,6 +134,37 @@ test('a form that was open keeps its text, and can be saved once the connection 
   await expect(page.getByLabel('What was it for?')).toHaveValue('Taxi')
   await saveButton(page).click()
   await expect(page.getByRole('link', { name: /Taxi/ })).toContainText('₹300.00')
+})
+
+test('a page that stayed open loads a new version when the user comes back, but never closes a form', async ({ page, request }) => {
+  const { asha, group } = await friendsWithDinner(request)
+  await openAs(page, asha, `/groups/${group.id}/expenses/new`)
+  await page.getByLabel('What was it for?').fill('Taxi')
+  let loads = 0
+  page.on('load', () => loads++)
+  const question = /\/\?newest$/
+  await page.route(question, (route) => route.fulfill({ contentType: 'text/html', body: '<script type="module" src="/assets/the-next-version.js"></script>' }))
+  const comeBack = async () => {
+    const answer = page.waitForResponse(question)
+    await page.evaluate(() => void document.dispatchEvent(new Event('visibilitychange')))
+    await answer
+  }
+
+  await comeBack()
+  await expect(page.getByText('A new version is ready.')).toBeVisible()
+  await expect(page.getByLabel('What was it for?')).toHaveValue('Taxi')
+  await page.getByRole('button', { name: 'Later' }).click()
+  // The question after a payment is in this dialog too.
+  await page.getByRole('button', { name: 'Back' }).click()
+  await page.getByRole('button', { name: 'Settle up', exact: true }).click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await comeBack()
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await comeBack()
+  await expect.poll(() => loads).toBe(1)
+  // At the same place as before.
+  await expect(page.getByText('Bala pays you')).toBeVisible()
 })
 
 test('a server that does not answer is told apart from being offline', async ({ page, request }) => {

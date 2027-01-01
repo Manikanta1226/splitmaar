@@ -51,7 +51,7 @@ Open http://localhost:5173. Emails are not really sent on your computer: read th
 | `npm run db:stop` | Stops the local database |
 
 - **Google sign-in** needs the hosted project. Accounts with an email and password work locally.
-- **Installing and offline use** work only in the finished build, not with `npm run dev`. Run `npm run build`, then `npm run preview -- --port 5173`. Afterwards `npm run dev` may still show the installed version: in the browser's developer tools, open **Application → Service workers** and choose **Unregister**.
+- **Installing and offline use** work only in the finished build, not with `npm run dev`. Run `npm run build`, then `npm run preview -- --port 5173`.
 - **What uses the internet:** the exchange rate for an expense in another currency, from https://frankfurter.dev, which gets two currency codes and a date. The Android app asks GitHub once a day for a newer version. Photos of bills are read on the device.
 
 ---

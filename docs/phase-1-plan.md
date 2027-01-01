@@ -202,7 +202,8 @@ They are read from `activity_log`: what others did, in groups you are in, since 
 
 ### On the device
 
-- **The app itself** is kept by a service worker, so it opens without a connection. A new version is offered, never loaded by itself, because that would empty a half-filled form.
+- **The app itself** is kept by a service worker, so it opens without a connection. With a connection, the page comes from the server, so whoever opens the website gets the newest version. The kept version opens if the server is down or takes longer than 3 seconds.
+- **A page that stays open** looks for a new version when the user comes back to it, and every hour. It loads it by itself on coming back. While a form or a dialog is open it asks first, because loading the page again would empty it.
 - **Loaded data** is kept in IndexedDB for up to 14 days, for one person, and deleted when they sign out. It is shown until the server has answered.
 - **Offline is read-only.** A change is refused with a message. Nothing is queued, because a change that arrives hours late could hit an expense that others have changed.
 - **A server that does not answer** has its own message. That includes a paused free project (status 540).

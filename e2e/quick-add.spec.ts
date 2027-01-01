@@ -131,7 +131,7 @@ test('the photo of a bill gives the amount, the date and the items', async ({ pa
 test.describe('with the installed app', () => {
   test.use({ serviceWorkers: 'allow' })
 
-  test('the share menu of a phone hands over a text and a photo', async ({ page, request }) => {
+  test('the share menu of a phone hands over a text and a photo', async ({ page, context, request }) => {
     test.slow()
     const worker = await request.get('/sw.js')
     test.skip(!worker.headers()['content-type']?.includes('javascript'), 'needs the production build')
@@ -158,9 +158,14 @@ test.describe('with the installed app', () => {
         form.submit()
       }, fields)
 
+    const asked: string[] = []
+    context.on('request', (one) => { if (one.serviceWorker()) asked.push(one.url()) })
     await shareInto({ text: 'Paid Rs 120 to Metro Station via UPI' })
     await expect(page).toHaveURL(/\/add\?text=/)
     await expect(page.getByText('₹120.00')).toBeVisible()
+    // The message is a part of the address, and stays on this device.
+    expect(asked.filter((address) => address.includes('Metro'))).toEqual([])
+    expect(asked).toContain(new URL('/', page.url()).href)
 
     await shareInto({ photo })
     await expect(page).toHaveURL(/\/add\?photo=1/)
