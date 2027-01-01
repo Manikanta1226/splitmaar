@@ -37,6 +37,10 @@ test('what a friend does appears at once while the group is open', async ({ page
   await expect(page.getByText(/^(You|Asha) added/)).toHaveCount(0)
 })
 
+interface Change { group_id?: string; summary?: { description?: string } }
+const groupsIn = (changes: Change[]) => [...new Set(changes.map((change) => change.group_id))]
+const namesIn = (changes: Change[]) => changes.map((change) => change.summary?.description)
+
 test('only members hear about changes in a group', async ({ request }) => {
   const { asha, bala, group } = await twoFriends(request)
   const chitra = await apiUser(request, 'Chitra')
@@ -46,10 +50,10 @@ test('only members hear about changes in a group', async ({ request }) => {
   async function listen(user: ApiUser) {
     const client = createClient(url, apikey, { auth: { persistSession: false, autoRefreshToken: false } })
     expect((await client.auth.signInWithPassword({ email: emailFor(user.username), password: PASSWORD })).error).toBeNull()
-    const heard: string[] = []
+    const heard: Change[] = []
     await new Promise<void>((resolve, reject) => {
       client.channel(randomUUID(), { config: { postgres_changes_options: { wait: true } } })
-        .on('postgres_changes', { event: '*', schema: 'public' }, (change) => heard.push((change.new as { group_id?: string }).group_id ?? JSON.stringify(change)))
+        .on('postgres_changes', { event: '*', schema: 'public' }, (change) => heard.push(change.new as Change))
         .subscribe((status, error) => {
           if (status === 'SUBSCRIBED') resolve()
           else if (status !== 'CLOSED') reject(error ?? new Error(status))
@@ -65,18 +69,21 @@ test('only members hear about changes in a group', async ({ request }) => {
   expect((await dev.rpc('delete_my_account', {})).ok()).toBe(true)
 
   await spend(asha, group, 'Asha', { Asha: 100 }, 'Dinner')
-  await expect.poll(() => member.heard).toEqual([group.id])
+  await expect.poll(() => namesIn(member.heard)).toContain('Dinner')
   // Her own group proves that Chitra's connection works. Changes arrive in order, so the one before was held back.
   await spend(chitra, own, 'Chitra', { Chitra: 100 }, 'Lunch')
-  await expect.poll(() => stranger.heard).toEqual([own.id])
+  await expect.poll(() => namesIn(stranger.heard)).toContain('Lunch')
+  // A busy server may also send what happened in these groups before the two listened.
+  expect(groupsIn(member.heard)).toEqual([group.id])
+  expect(groupsIn(stranger.heard)).toEqual([own.id])
 
   // Someone who was removed hears nothing from then on.
   expect((await asha.rpc('remove_member', { p_member_id: group.members.Bala })).ok()).toBe(true)
   member.heard.length = 0
   await spend(asha, group, 'Asha', { Asha: 100 }, 'Secret')
   const other = await apiGroup(bala, [])
-  await expect.poll(() => member.heard).toContain(other.id)
-  expect(member.heard).not.toContain(group.id)
+  await expect.poll(() => groupsIn(member.heard)).toContain(other.id)
+  expect(groupsIn(member.heard)).not.toContain(group.id)
   await Promise.all([member.stop(), stranger.stop()])
 })
 
