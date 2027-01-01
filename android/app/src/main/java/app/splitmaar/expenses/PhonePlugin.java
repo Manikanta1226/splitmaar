@@ -3,12 +3,16 @@ package app.splitmaar.expenses;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.net.Uri;
 import android.os.Environment;
 import android.util.Base64;
 import android.widget.Toast;
 import androidx.activity.result.ActivityResult;
 import androidx.core.content.IntentCompat;
+import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Logger;
 import com.getcapacitor.Plugin;
@@ -21,6 +25,8 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /** What a web page cannot do on a phone. Used by src/platform/phone.ts. */
 @CapacitorPlugin(name = "Phone")
@@ -70,11 +76,31 @@ public class PhonePlugin extends Plugin {
         return file;
     }
 
-    /** Whether another app opens this kind of address. The kind must be under "queries" in the manifest. */
+    /** The UPI apps on this phone. This kind of address is under "queries" in the manifest. */
     @PluginMethod
-    public void canOpen(PluginCall call) {
-        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(call.getString("url", "")));
-        call.resolve(new JSObject().put("value", intent.resolveActivity(getContext().getPackageManager()) != null));
+    public void upiApps(PluginCall call) {
+        PackageManager packages = getContext().getPackageManager();
+        Intent payment = new Intent(Intent.ACTION_VIEW, Uri.parse("upi://pay"));
+        Map<String, String> names = new LinkedHashMap<>();
+        for (ResolveInfo found : packages.queryIntentActivities(payment, PackageManager.MATCH_DEFAULT_ONLY)) {
+            ApplicationInfo app = found.activityInfo.applicationInfo;
+            if (packages.getLaunchIntentForPackage(app.packageName) != null) names.put(app.packageName, app.loadLabel(packages).toString());
+        }
+        JSArray apps = new JSArray();
+        names.forEach((id, name) -> apps.put(new JSObject().put("id", id).put("name", name)));
+        call.resolve(new JSObject().put("apps", apps));
+    }
+
+    /** Opens another app, the same way as its icon. */
+    @PluginMethod
+    public void openApp(PluginCall call) {
+        Intent intent = getContext().getPackageManager().getLaunchIntentForPackage(call.getString("id", ""));
+        if (intent == null) {
+            call.reject("This app is no longer on the phone", "NO_APP");
+            return;
+        }
+        getActivity().startActivity(intent);
+        call.resolve();
     }
 
     /** Asks where to save a file. The content is in Base64. */

@@ -3,7 +3,7 @@ import { apiGroup, apiUser, openAs, spend } from './helpers'
 
 const dialog = (page: Page) => page.getByRole('dialog')
 
-test('one balance with a friend for all groups, settled at once', async ({ page, request }) => {
+test('one balance with a friend for all groups, settled at once', async ({ page, request, context, isMobile }) => {
   const [asha, bala] = [await apiUser(request, 'Asha'), await apiUser(request, 'Bala')]
   await bala.update({ upi_id: 'bala@okaxis' })
   const [trip, flat, abroad] = [await apiGroup(asha, [bala], ['Ravi']), await apiGroup(asha, [bala]), await apiGroup(asha, [bala], [], 'USD')]
@@ -29,6 +29,18 @@ test('one balance with a friend for all groups, settled at once', async ({ page,
   await expect(dialog(page).getByRole('listitem').filter({ hasText: 'Goa trip' })).toContainText('You owe₹500.00')
   await expect(dialog(page).getByRole('listitem').filter({ hasText: 'Flat 402' })).toContainText('Bala owes you₹200.00')
   await expect(dialog(page).getByRole('img', { name: 'QR code to pay Bala ₹300.00' })).toBeVisible()
+  if (isMobile) {
+    // To the UPI app and back. The question waits, also when the phone closed Splitmaar.
+    await context.grantPermissions(['clipboard-write'])
+    await dialog(page).getByRole('button', { name: 'Copy UPI ID' }).click()
+    await expect(dialog(page).getByRole('heading', { name: 'Pay Bala ₹300.00' })).toBeVisible()
+    await page.reload()
+    await expect(dialog(page).getByText('Did the payment go through?')).toBeVisible()
+    await expect(dialog(page).getByText('bala@okaxis')).toBeVisible()
+    await dialog(page).getByRole('button', { name: 'No', exact: true }).click()
+    await expect(dialog(page)).toHaveCount(0)
+    await page.getByRole('button', { name: 'Settle up' }).click()
+  }
 
   // The reply gets lost, and pressing again records nothing twice.
   let sent = 0

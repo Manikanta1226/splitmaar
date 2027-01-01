@@ -1,10 +1,16 @@
-import { ref } from 'vue'
 import type { Settlement } from '@/api/settlements'
-import { isNative, Phone } from './native'
+import { isNative, Phone, type UpiApp } from './native'
 
-/** UPI apps are on phones. On a computer the QR code is the way to pay. Only the Android app can really look for one. */
-export const canOpenUpiApps = ref(!isNative && window.matchMedia('(pointer: coarse)').matches)
-if (isNative) void Phone.canOpen({ url: 'upi://pay' }).then(({ value }) => (canOpenUpiApps.value = value))
+export type { UpiApp }
+
+/** UPI apps are on phones. On a computer the QR code is the way to pay. */
+export const isPhone = isNative || window.matchMedia('(pointer: coarse)').matches
+
+/** A browser does not tell which apps are on the phone. */
+export const findUpiApps = async (): Promise<UpiApp[]> => (isNative ? (await Phone.upiApps()).apps : [])
+
+/** Opens it the way its icon does, so without a payment. */
+export const openApp = ({ id }: UpiApp) => Phone.openApp({ id })
 
 /** A payment to a friend can settle several groups. */
 export type PendingPayment = Settlement & { groupId?: string }

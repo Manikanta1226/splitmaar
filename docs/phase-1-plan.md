@@ -219,10 +219,10 @@ They are read from `activity_log`: what others did, in groups you are in, since 
 
 ### UPI
 
-- The link follows NPCI's "UPI Linking Specifications" 1.6: `upi://pay?pa=…&pn=…&am=…&cu=INR&tn=…`. The QR code holds the same link.
-- When a link carries an amount, the UPI app must not let the payer change it. For a partial payment, change the amount in Splitmaar first.
-- Only merchants and payment companies can sign links. For an unsigned one, the specification has the UPI app warn that the "source of intent could not be verified" and ask for a passcode. Some apps refuse instead. "Copy UPI ID" is for that case.
-- Splitmaar cannot see whether a payment worked. After opening a UPI app it asks, and records only on "Yes". The question is kept on the phone, because the phone may close Splitmaar in the meantime.
+- The QR code follows NPCI's "UPI Linking Specifications" 1.6: `upi://pay?pa=…&pn=…&am=…&cu=INR&tn=…`.
+- There is no button that opens a UPI app with the payment filled in. Clause 7.9 of NPCI's [UPI Consolidated Circular](https://www.npci.org.in/uploads/UPI_Consolidated_Circular_f9c023a0ef.pdf) (18 September 2026) says that such payments between people are not allowed, and PhonePe refuses them. On a phone, people copy the UPI ID and pay to it in their UPI app. The Android app lists the UPI apps on the phone and opens one like its icon does.
+- When a code carries an amount, the UPI app must not let the payer change it. For a partial payment, change the amount in Splitmaar first.
+- Splitmaar cannot see whether a payment worked. After the UPI ID is copied it asks, and records only on "Yes". The question is kept on the phone, because the phone may close Splitmaar in the meantime.
 
 ## 7. Choices I made
 
@@ -281,7 +281,7 @@ You asked me to choose the features. This is what was added, and how each one wo
 | Group budget | One amount, with or without a last day |
 | Statistics and trip picture | By category, person and time. The picture for sharing is drawn on the device |
 | Who pays next, and the wheel | Whoever owes the group most, or by chance |
-| Asking for money | A ready message with the amount and UPI link for any chat app, or a reminder inside the app |
+| Asking for money | A ready message with the amount and UPI ID for any chat app, or a reminder inside the app |
 | Import from Splitwise | The CSV file of one group. A currency is one group; the others become guests |
 | Looking ahead | Bills of the next 30 days, a forecast for the month, and what is safe to spend each day |
 | Insights | A calendar of spending, and what changed since last month |

@@ -126,7 +126,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expectAccessible(page)
   })
 
-  test(`balances and payments are accessible in the ${colorScheme} theme`, async ({ page, request }) => {
+  test(`balances and payments are accessible in the ${colorScheme} theme`, async ({ page, request, context, isMobile }) => {
     const { asha, group } = await exampleGroup(request)
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
     await openAs(page, asha, `/groups/${group.id}?tab=balances`)
@@ -139,6 +139,11 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await pick(page, 'How', 'UPI')
     await expect(page.getByRole('img', { name: 'QR code to pay Bala ₹10.00' })).toBeVisible()
     await expect(page.getByRole('option')).toHaveCount(0)
+    await expectAccessible(page)
+    if (!isMobile) return
+    await context.grantPermissions(['clipboard-write'])
+    await page.getByRole('button', { name: 'Copy UPI ID' }).click()
+    await expect(page.getByText('Did the payment go through?')).toBeVisible()
     await expectAccessible(page)
   })
 

@@ -20,6 +20,7 @@ import ChoiceChips from './ChoiceChips.vue'
 import MemberAvatar from './MemberAvatar.vue'
 import SheetCard from './SheetCard.vue'
 import UpiPay from './UpiPay.vue'
+import UpiSteps from './UpiSteps.vue'
 
 // Lives inside a dialog, and starts fresh each time that opens.
 const props = defineProps<{
@@ -40,7 +41,7 @@ const upiIdOf = (memberId: string) => memberOf(memberId)?.profiles?.upi_id
 
 // The form -------------------------------------------------------------------
 
-/** Set when the user went to a UPI app and has not told us yet whether the payment worked. */
+/** Set when the user went to their UPI app and has not told us yet whether the payment worked. */
 const pending = readPendingPayments(props.me.id)?.[0]
 const isAsking = ref(pending !== undefined)
 
@@ -105,8 +106,7 @@ const link = computed(() => {
   return upiLink({ upiId: payeeUpiId.value, name, amount: amountValue.value, note: props.group.name })
 })
 
-/** The link itself opens the UPI app. What happens there is unknown, so the user is asked. */
-function onUpiAppOpened() {
+function onUpiStart() {
   savePendingPayments(props.me.id, [payment()])
   isAsking.value = true
 }
@@ -132,14 +132,9 @@ const submit = handleSubmit(() => record.mutate())
 </script>
 
 <template>
-  <SheetCard v-if="isAsking" title="Did the payment go through?">
-    <p>{{ money(amountValue) }} to {{ inText(toId) }} by UPI. Splitmaar cannot see your payment, so check it in your UPI app first.</p>
-    <template v-if="error" #notice><v-alert type="error" :text="error" /></template>
-    <template #actions>
-      <v-btn variant="text" :disabled="record.isPending.value" @click="didNotPay">No</v-btn>
-      <v-btn color="primary" variant="flat" :loading="record.isPending.value" @click="record.mutate()">Yes, record it</v-btn>
-    </template>
-  </SheetCard>
+  <UpiSteps
+    v-if="isAsking" v-model:error="error" :upi-id="payeeUpiId" :to="inText(toId)" :amount="money(amountValue)" :is-saving="record.isPending.value"
+    @paid="record.mutate()" @not-paid="didNotPay" />
 
   <SheetCard v-else title="Record a payment" form @submit="submit">
     <p class="muted small">Splitmaar does not move money. Record the payment once it has gone through.</p>
@@ -157,11 +152,11 @@ const submit = handleSubmit(() => record.mutate())
     <section v-if="method === 'upi'" class="upi mt-4" aria-label="Pay by UPI">
       <UpiPay
         v-if="payeeUpiId" :key="payeeUpiId" :upi-id="payeeUpiId" :link="link" :to="inText(toId)" :amount="money(amountValue)" :can-pay="fromId === me.id"
-        @opened="onUpiAppOpened" @error="error = $event" />
+        @start="onUpiStart" @error="error = $event" />
       <p v-else-if="toId === me.id">
         <RouterLink to="/profile">Add your UPI ID to your profile</RouterLink>, and people can pay you with a QR code.
       </p>
-      <p v-else>{{ nameOf(toId) }} has no UPI ID in Splitmaar, so there is no link or QR code. You can still record the payment.</p>
+      <p v-else>{{ nameOf(toId) }} has no UPI ID in Splitmaar, so there is no QR code. You can still record the payment.</p>
     </section>
 
     <div class="fields mt-6">

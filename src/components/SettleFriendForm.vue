@@ -13,13 +13,14 @@ import { clearPendingPayments, readPendingPayments, savePendingPayments, type Pe
 import ChoiceChips from './ChoiceChips.vue'
 import SheetCard from './SheetCard.vue'
 import UpiPay from './UpiPay.vue'
+import UpiSteps from './UpiSteps.vue'
 
 // One payment to or from a friend that settles every group at once. Lives inside a dialog, and starts fresh each time.
 const props = defineProps<{ friend: Friend; currency: string }>()
 const emit = defineEmits<{ recorded: []; cancel: [] }>()
 
 type Payment = PendingPayment & { groupId: string }
-/** Set when the user went to a UPI app and has not told us yet whether the payment worked. */
+/** Set when the user went to their UPI app and has not told us yet whether the payment worked. */
 const pending = readPendingPayments(props.friend.key) as Payment[] | undefined
 const isAsking = ref(pending !== undefined)
 
@@ -47,7 +48,7 @@ const link = canUseUpi ? upiLink({ upiId: props.friend.upiId!, name: props.frien
 const title = computed(() => (total === 0n ? `Even out with ${props.friend.name}` : iPay ? `Pay ${props.friend.name}` : `${props.friend.name} paid you`))
 
 const withMethod = () => payments.map((payment) => ({ ...payment, method: method.value }))
-function onUpiAppOpened() {
+function onUpiStart() {
   savePendingPayments(props.friend.key, withMethod())
   isAsking.value = true
 }
@@ -72,14 +73,9 @@ const record = useMutation({
 </script>
 
 <template>
-  <SheetCard v-if="isAsking" title="Did the payment go through?">
-    <p>{{ money(total) }} to {{ friend.name }} by UPI. Splitmaar cannot see your payment, so check it in your UPI app first.</p>
-    <template v-if="error" #notice><v-alert type="error" :text="error" /></template>
-    <template #actions>
-      <v-btn variant="text" :disabled="record.isPending.value" @click="didNotPay">No</v-btn>
-      <v-btn color="primary" variant="flat" :loading="record.isPending.value" @click="record.mutate()">Yes, record it</v-btn>
-    </template>
-  </SheetCard>
+  <UpiSteps
+    v-if="isAsking" v-model:error="error" :upi-id="friend.upiId" :to="friend.name" :amount="money(total)" :is-saving="record.isPending.value"
+    @paid="record.mutate()" @not-paid="didNotPay" />
 
   <SheetCard v-else :title="title">
     <p class="muted small">Splitmaar does not move money. Record the payment once it has gone through.</p>
@@ -95,8 +91,8 @@ const record = useMutation({
       <h3 class="mb-2">How</h3>
       <ChoiceChips v-model="method" label="How" :items="methods" />
       <section v-if="method === 'upi' && iPay" class="upi mt-4" aria-label="Pay by UPI">
-        <UpiPay v-if="friend.upiId" :upi-id="friend.upiId" :link="link" :to="friend.name" :amount="money(total)" can-pay @opened="onUpiAppOpened" @error="error = $event" />
-        <p v-else>{{ friend.name }} has no UPI ID in Splitmaar, so there is no link or QR code. You can still record the payment.</p>
+        <UpiPay v-if="friend.upiId" :upi-id="friend.upiId" :link="link" :to="friend.name" :amount="money(total)" can-pay @start="onUpiStart" @error="error = $event" />
+        <p v-else>{{ friend.name }} has no UPI ID in Splitmaar, so there is no QR code. You can still record the payment.</p>
       </section>
     </template>
     <p class="small muted mt-4">

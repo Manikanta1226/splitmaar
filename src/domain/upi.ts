@@ -6,10 +6,11 @@ export interface UpiPayment {
 }
 
 /**
- * A link that opens a UPI app with everything filled in. The same text as a QR code can
- * be scanned with any UPI app. Follows NPCI's "UPI Linking Specifications": spaces are
- * %20, and the app must not let the payer change an amount that comes with the link.
- * "tr" and "mc" are left out, because they are for merchants.
+ * The text of a QR code that any UPI app can scan, with everything filled in. Opened as a
+ * link it does not work: UPI apps have to refuse links for payments between people (clause
+ * 7.9 of NPCI's UPI Consolidated Circular). Follows NPCI's "UPI Linking Specifications":
+ * spaces are %20, and the app must not let the payer change the amount. "tr" and "mc" are
+ * left out, because they are for merchants.
  */
 export function upiLink({ upiId, name, amount, note }: UpiPayment): string {
   const rupees = `${amount / 100n}.${String(amount % 100n).padStart(2, '0')}`

@@ -133,7 +133,8 @@ test('any member can switch "Simplify debts", and nobody pays in circles', async
   await expect(page.getByText('Everyone is settled up.')).toBeVisible()
 })
 
-test('after a UPI app, the payment counts only once the user says that it worked', async ({ page, request, isMobile }) => {
+test('after a UPI app, the payment counts only once the user says that it worked', async ({ page, request, isMobile, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   const [asha, bala] = [await apiUser(request, 'Asha'), await apiUser(request, 'Bala')]
   const group = await apiGroup(asha, [bala])
   await spend(asha, group, 'Asha', { Bala: 30_050 })
@@ -143,22 +144,28 @@ test('after a UPI app, the payment counts only once the user says that it worked
   await page.getByRole('button', { name: /^Settle up: / }).click()
   await expect(page.getByText('asha@okaxis')).toBeVisible()
   await expect(page.getByRole('img', { name: 'QR code to pay Asha ₹300.50' })).toBeVisible()
-  const link = page.getByRole('link', { name: 'Open a UPI app' })
+  // UPI apps have to refuse a payment between people that another app fills in.
+  await expect(page.locator('a[href^="upi:"]')).toHaveCount(0)
+  const copy = page.getByRole('button', { name: 'Copy UPI ID' })
+  const copied = () => page.evaluate(() => navigator.clipboard.readText())
+  const question = page.getByText('Did the payment go through?')
   if (!isMobile) {
-    // A computer has no UPI apps, so there the QR code has to do.
-    await expect(link).toHaveCount(0)
+    // A computer has no UPI apps. The user scans the code, and the form stays.
+    await copy.click()
+    await expect(page.getByRole('button', { name: 'Copied' })).toBeVisible()
+    expect(await copied()).toBe('asha@okaxis')
+    await expect(question).toHaveCount(0)
     return
   }
-  await expect(link).toHaveAttribute('href', 'upi://pay?pa=asha@okaxis&pn=Asha&am=300.50&cu=INR&tn=Goa%20trip')
-
-  // The link follows the amount in the form.
   await page.getByLabel('Amount', { exact: true }).fill('200')
-  await expect(link).toHaveAttribute('href', /&am=200\.00&/)
+  await expect(page.getByRole('img', { name: 'QR code to pay Asha ₹200.00' })).toBeVisible()
 
   const recorded = async () => (await (await bala.get(`/rest/v1/settlements?group_id=eq.${group.id}&select=amount,method`)).json()) as unknown[]
-  const question = page.getByText('Did the payment go through?')
-  await link.click()
+  await copy.click()
   await expect(question).toBeVisible()
+  expect(await copied()).toBe('asha@okaxis')
+  await expect(dialog(page).getByRole('heading', { name: 'Pay Asha ₹200.00' })).toBeVisible()
+  await expect(dialog(page).getByText('asha@okaxis')).toBeVisible()
   await page.getByRole('button', { name: 'No', exact: true }).click()
   await expect(page.getByLabel('Amount', { exact: true })).toHaveValue('200')
   expect(await recorded()).toEqual([])
@@ -170,11 +177,12 @@ test('after a UPI app, the payment counts only once the user says that it worked
   await page.getByRole('tab', { name: 'Balances' }).click()
   await page.getByRole('button', { name: /^Settle up: / }).click()
   await page.getByLabel('Amount', { exact: true }).fill('200')
-  await link.click()
+  await copy.click()
   await expect(question).toBeVisible()
   await page.goto(`/groups/${group.id}`)
   await expect(question).toBeVisible()
-  await expect(page.getByText('₹200.00 to Asha by UPI.')).toBeVisible()
+  await expect(dialog(page).getByRole('heading', { name: 'Pay Asha ₹200.00' })).toBeVisible()
+  await expect(dialog(page).getByText('asha@okaxis')).toBeVisible()
   expect(await recorded()).toEqual([])
 
   // The first "yes" is saved, but its answer gets lost. Saying it again records nothing twice.

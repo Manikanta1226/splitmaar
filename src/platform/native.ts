@@ -9,10 +9,16 @@ export const siteUrl = (isNative && import.meta.env.VITE_SITE_URL?.replace(/\/+$
 /** What starts the addresses that only the Android app opens, see AndroidManifest.xml. */
 export const APP_SCHEME = 'app.splitmaar.expenses'
 
+/** Another app on the phone. The id is its package name. */
+export interface UpiApp {
+  id: string
+  name: string
+}
+
 /** Our own part of the Android app, see PhonePlugin.java. */
 interface PhonePlugin {
-  /** Whether an app on this phone opens such an address. */
-  canOpen: (options: { url: string }) => Promise<{ value: boolean }>
+  upiApps: () => Promise<{ apps: UpiApp[] }>
+  openApp: (options: { id: string }) => Promise<void>
   /** The user chooses where. The content is in Base64. */
   saveFile: (options: { name: string; type: string; content: string }) => Promise<void>
   /** From the share menu of another app. The photo is the path of a copy, or empty when it could not be read. */
